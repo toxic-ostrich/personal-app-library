@@ -11,3 +11,16 @@ export const appSchema = z.object({
 });
 
 export type AppFormData = z.infer<typeof appSchema>;
+
+export const ALLOWED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
+export const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB
+
+export function validateUpload(file: { type: string; size: number }) {
+  if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+    return { valid: false as const, error: "Invalid file type. Allowed: PNG, JPEG, WebP" };
+  }
+  if (file.size > MAX_IMAGE_SIZE) {
+    return { valid: false as const, error: "File too large. Maximum size: 5 MB" };
+  }
+  return { valid: true as const, error: null };
+}
