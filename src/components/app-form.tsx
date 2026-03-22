@@ -50,7 +50,7 @@ export function AppForm({ app }: AppFormProps) {
       type,
       link: link || "",
       imageUrl: imageUrl || "",
-      tags: tags.split(",").map((t) => t.trim()).filter(Boolean),
+      tags: tags.split(",").map((t: string) => t.trim()).filter(Boolean),
       status,
     };
 
