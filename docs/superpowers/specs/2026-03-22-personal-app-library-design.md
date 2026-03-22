@@ -35,7 +35,7 @@ API routes (Next.js Route Handlers) serve as the backend. The SQLite database fi
 
 | Column      | Type      | Notes                                |
 |-------------|-----------|--------------------------------------|
-| id          | UUID      | Primary key, auto-generated          |
+| id          | text      | Primary key, generated via `crypto.randomUUID()` in app code |
 | name        | string    | Required                             |
 | description | text      | Required                             |
 | type        | enum      | `web_app`, `cli_tool`, `library`     |
@@ -48,7 +48,23 @@ API routes (Next.js Route Handlers) serve as the backend. The SQLite database fi
 
 ### Image handling
 
-Screenshots are uploaded to a local `/uploads` directory served as static files. Can be swapped for S3/Cloudflare R2 in a future version.
+Screenshots are uploaded to `public/uploads/` so Next.js serves them as static files at `/uploads/<filename>`. Accepted formats: PNG, JPEG, WebP. Maximum file size: 5 MB. When an app entry is deleted, its associated image file is also deleted. Can be swapped for S3/Cloudflare R2 in a future version.
+
+### Tags
+
+Tags are freeform text strings. The FilterBar dynamically discovers all existing tags by querying the database. Display labels for the `type` enum: `web_app` → "Web App", `cli_tool` → "CLI Tool", `library` → "Library".
+
+### Default sort order
+
+Apps are sorted by `createdAt` descending (newest first) on both the public page and admin list.
+
+### Schema management
+
+Use `drizzle-kit push` for schema syncing during development. Migrations can be adopted later if needed.
+
+### Empty state
+
+When no apps exist, the public page shows a simple "No apps yet" message. No seed data is included.
 
 ## Pages & Routes
 
@@ -64,11 +80,12 @@ Screenshots are uploaded to a local `/uploads` directory served as static files.
 
 ### API Routes
 
-- `GET /api/apps` — List all apps (with optional filter params)
+- `GET /api/apps` — List all apps. Optional query params: `type` (single value), `tags` (comma-separated, OR logic), `status` (single value). Example: `/api/apps?type=cli_tool&tags=rust,go`
+- `GET /api/apps/[id]` — Get a single app by ID
 - `POST /api/apps` — Create a new app
 - `PUT /api/apps/[id]` — Update an app
-- `DELETE /api/apps/[id]` — Delete an app
-- `POST /api/upload` — Handle image upload
+- `DELETE /api/apps/[id]` — Delete an app (also deletes associated image)
+- `POST /api/upload` — Handle image upload (PNG/JPEG/WebP, max 5 MB)
 
 ## Components
 
@@ -88,8 +105,8 @@ Screenshots are uploaded to a local `/uploads` directory served as static files.
 ## Error Handling
 
 - API routes return standard HTTP status codes with JSON error messages
-- Form validation on both client (immediate feedback) and server (API) side
-- Image upload validates file type and size before accepting
+- Form validation on both client (immediate feedback) and server (API) side: name required (max 100 chars), description required (max 2000 chars), link must be a valid URL if provided
+- Image upload validates file type (PNG/JPEG/WebP) and size (max 5 MB) before accepting
 - Graceful fallback placeholder for missing images
 
 ## Testing
